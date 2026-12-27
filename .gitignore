@@ -1,0 +1,9 @@
+target
+dist
+.breadpkg
+# Made by tools/data.sh
+data/*.dat
+data/words.txt
+data/old.txt
+data/wiki.txt
+data-src

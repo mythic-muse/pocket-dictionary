@@ -1,0 +1,14 @@
+[package]
+name = "pocket-dictionary"
+version = "0.3.5"
+edition = "2021"
+license = "MIT"
+publish = false
+[dependencies]
+kit = { path = "../kit" }
+studio-words = { path = "../words" }
+bread-app = { git = "https://git.librebraille.org/LibreBraille/bread-app.git" }
+bread-ui = { git = "https://git.librebraille.org/LibreBraille/bread-ui.git", rev = "63b37c84914b0262e464a4e550d2087993fc84ac" }
+serde_json = "1"
+[dev-dependencies]
+rig = { path = "../rig" }

@@ -1,0 +1,19 @@
+# Wiktionary's English for the dictionary app, on its own so people can choose which they want.
+package:
+  name: dictionary-wiktionary
+  version: "2022.11-3"
+  arch: all
+  description: "The most words, including slang and more modern ones. For the dictionary app."
+  section: utils
+  maintainer: Bryn
+  license: CC-BY-SA-3.0
+  url: https://en.wiktionary.org
+  targets: [all]
+
+pipeline:
+  - runs: |
+      mkdir -p $pkgdir/opt/share/dictionary-wiktionary $pkgdir/opt/share/licenses/dictionary-wiktionary
+      cp $workdir/../../data/wiki.dat $pkgdir/opt/share/dictionary-wiktionary/words.dat
+      cp $workdir/../../data/wiki.txt $pkgdir/opt/share/dictionary-wiktionary/list.txt
+      cp $workdir/../../data/Wiktionary-LICENSE.txt $pkgdir/opt/share/licenses/dictionary-wiktionary/
+      chmod 644 $pkgdir/opt/share/dictionary-wiktionary/* $pkgdir/opt/share/licenses/dictionary-wiktionary/*

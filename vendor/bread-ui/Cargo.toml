@@ -1,0 +1,13 @@
+[package]
+name = "bread-ui"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+description = "Screens for Bread apps on HumanWare braille readers: lists, menus, dialogs and forms in the reader's own widgets"
+license = "MIT"
+publish = false
+
+[dependencies]
+bread-app = { git = "https://git.librebraille.org/LibreBraille/bread-app.git" }
+
+# The tasks example's package for the reader is pkg/bread-ui-tasks/package.yaml (breadpkg).

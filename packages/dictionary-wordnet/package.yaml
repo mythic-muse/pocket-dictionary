@@ -1,0 +1,19 @@
+# WordNet for the dictionary app, on its own so people can choose which they want.
+package:
+  name: dictionary-wordnet
+  version: "3.1-2"
+  arch: all
+  description: "Short, clear meanings, plus similar words and opposites. For the dictionary app."
+  section: utils
+  maintainer: Bryn
+  license: WordNet-3.0
+  url: https://wordnet.princeton.edu
+  targets: [all]
+
+pipeline:
+  - runs: |
+      mkdir -p $pkgdir/opt/share/dictionary-wordnet $pkgdir/opt/share/licenses/dictionary-wordnet
+      cp $workdir/../../data/words.dat $pkgdir/opt/share/dictionary-wordnet/words.dat
+      cp $workdir/../../data/words.txt $pkgdir/opt/share/dictionary-wordnet/list.txt
+      cp $workdir/../../data/WordNet-LICENSE.txt $workdir/../../data/wink-LICENSE.txt $pkgdir/opt/share/licenses/dictionary-wordnet/
+      chmod 644 $pkgdir/opt/share/dictionary-wordnet/* $pkgdir/opt/share/licenses/dictionary-wordnet/*

@@ -1,0 +1,19 @@
+# Webster's 1913 for the dictionary app, on its own so people can choose which they want.
+package:
+  name: dictionary-webster
+  version: "1913.0-2"
+  arch: all
+  description: "Longer, old-fashioned meanings with quotes from books. For the dictionary app."
+  section: utils
+  maintainer: Bryn
+  license: CC0-1.0
+  url: https://en.wikipedia.org/wiki/Webster%27s_Dictionary
+  targets: [all]
+
+pipeline:
+  - runs: |
+      mkdir -p $pkgdir/opt/share/dictionary-webster $pkgdir/opt/share/licenses/dictionary-webster
+      cp $workdir/../../data/old.dat $pkgdir/opt/share/dictionary-webster/words.dat
+      cp $workdir/../../data/old.txt $pkgdir/opt/share/dictionary-webster/list.txt
+      cp $workdir/../../data/Webster-LICENSE.txt $pkgdir/opt/share/licenses/dictionary-webster/
+      chmod 644 $pkgdir/opt/share/dictionary-webster/* $pkgdir/opt/share/licenses/dictionary-webster/*

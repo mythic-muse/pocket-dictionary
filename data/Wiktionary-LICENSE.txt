@@ -1,0 +1,7 @@
+The definitions in wiki.dat come from the English Wiktionary (https://en.wiktionary.org), written by its
+volunteers. They were taken out by Wiktextract (https://kaikki.org) and packed by Vuizur's
+Wiktionary-Dictionaries (https://github.com/Vuizur/Wiktionary-Dictionaries), and changed only in layout.
+
+They're shared under the Creative Commons Attribution-ShareAlike 3.0 Unported License
+(https://creativecommons.org/licenses/by-sa/3.0/) and the GNU Free Documentation License
+(https://www.gnu.org/licenses/fdl-1.3.html). You can share and change them under the same terms.

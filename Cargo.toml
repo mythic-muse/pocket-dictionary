@@ -1,0 +1,10 @@
+[workspace]
+resolver = "2"
+members = ["crates/dictionary", "crates/words", "crates/kit", "crates/rig"]
+exclude = ["vendor"]
+[patch."https://git.librebraille.org/LibreBraille/bread-ui.git"]
+bread-ui = { path = "vendor/bread-ui" }
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"

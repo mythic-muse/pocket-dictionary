@@ -1,0 +1,35 @@
+# Build with `breadpkg build` here. Needs cargo-bread (see README.md).
+package:
+  name: pocket-dictionary
+  version: "0.3.5-1"
+  arch: armv7-3.2
+  abi: firmware
+  description: "A dictionary and thesaurus. Install any or all of 3 dictionaries, then type in a word or press one to look it up. Needs Wi-Fi to download them, then works without it."
+  section: utils
+  maintainer: Bryn
+  license: MIT
+  url: https://github.com/mythic-muse/pocket-dictionary
+  reboot-required: true
+  depends:
+    - bread-app-runtime >= 0.4.8-1
+    - bread-menuext >= 0.4-2
+  targets: [nls-ereader-3.1.0, braille-reader-2.6.0]
+
+pipeline:
+  - runs: cargo bread build --manifest-path $workdir/../../Cargo.toml -p pocket-dictionary -o $srcdir/pocket-dictionary
+  # Without this the display can't start the app, and nothing on a computer would show it.
+  - runs: readelf -d $srcdir/pocket-dictionary | grep -q 'RUNPATH.*/opt/lib/bread-app-runtime'
+  - uses: install
+    with: {from: $srcdir/pocket-dictionary, to: /opt/lib/pocket-dictionary/pocket-dictionary, mode: "0755"}
+  - runs: |
+      mkdir -p $pkgdir/opt/share/licenses/pocket-dictionary
+      python3 -I $workdir/../../tools/notices.py $workdir/../.. $pkgdir/opt/share/licenses/pocket-dictionary/THIRD-PARTY.txt pocket-dictionary
+      chmod 644 $pkgdir/opt/share/licenses/pocket-dictionary/*
+  - uses: menu
+    with:
+      app_id: quest.mythicmuse.Dictionary
+      name: dictionary
+      exec: /opt/bin/bread-app-run /opt/lib/pocket-dictionary/pocket-dictionary
+      service: pocket_dictionary
+  - uses: boot
+    with: {start: menu}
