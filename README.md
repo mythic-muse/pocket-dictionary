@@ -1,12 +1,20 @@
 # Pocket Dictionary
 
-A dictionary and thesaurus for the Mantis Q40 and the NLS eReader with Leaven. It needs Wi-Fi to download your dictionaries, then works without it.
+A dictionary and thesaurus for the Mantis Q40 and the NLS eReader with Leaven. Once your dictionaries are on it, it works without Wi-Fi.
 
 ## Choose your dictionaries
 
 - Wiktionary: the most words, including slang and more modern ones
 - WordNet: short, clear meanings, plus similar words and opposites
 - Webster's 1913: longer, old-fashioned meanings with quotes from books
+
+## Install it
+
+1. Download the app and the dictionaries you want from the Releases page.
+2. Copy them to a USB drive, and plug it into your display.
+3. In Braille Shell, type `/opt/bin/opkg install /mnt/usb/pocket-dictionary*.ipk`
+4. Restart your display.
+5. Open Dictionary, choose "Get a dictionary," and pick one. It comes from the drive, so you don't need Wi-Fi.
 
 ## What it does
 
