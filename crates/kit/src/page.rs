@@ -12,6 +12,8 @@ pub struct Page {
     pub line: usize,
     /// The first cell showing.
     pan: usize,
+    /// Panned since the line was come to, so it's been spoken already.
+    told: bool,
     laid: Kept,
 }
 /// A line in braille.
@@ -73,6 +75,7 @@ impl Page {
     pub fn jump(&mut self, line: usize) {
         self.line = line.min(self.lines.len().saturating_sub(1));
         self.pan = 0;
+        self.told = false;
         self.laid = Kept::default();
     }
     pub fn flags() -> SurfaceFlags { SurfaceFlags { raw_terminal: true, ..Default::default() } }
@@ -82,7 +85,7 @@ impl Page {
         let mut dots = l.b.cells()[self.pan..l.at(self.pan).1.min(self.pan + l.width)].to_vec();
         dots.resize(l.width, 0);
         self.keep(l);
-        let speech = Some(if self.pan == 0 { self.text().into() } else { String::new() });
+        let speech = Some(if self.told { String::new() } else { self.text().into() });
         Some(Surface { dots: Some(dots), speech, flags: Page::flags(), ..Default::default() })
     }
     /// Moves for the keys that move. False when it's some other key.
@@ -92,13 +95,13 @@ impl Page {
             Input::Command(Command::PanRight) => if let Some(l) = self.lay(r) {
                 let next = l.starts.get(l.at(self.pan).0 + 1).copied();
                 self.keep(l);
-                if let Some(c) = next { self.pan = c } else if self.line < last { self.jump(self.line + 1) }
+                if let Some(c) = next { (self.pan, self.told) = (c, true) } else if self.line < last { self.jump(self.line + 1) }
             },
             Input::Command(Command::PanLeft) => if let Some(l) = self.lay(r) {
                 let k = l.at(self.pan).0;
                 let before = k.checked_sub(1).map(|k| l.starts[k]);
                 self.keep(l);
-                if let Some(c) = before { self.pan = c } else if self.line > 0 {
+                if let Some(c) = before { (self.pan, self.told) = (c, true) } else if self.line > 0 {
                     // The end of the one before.
                     self.jump(self.line - 1);
                     if let Some(l) = self.lay(r) {
