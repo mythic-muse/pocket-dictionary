@@ -4,7 +4,7 @@ pub mod find;
 pub mod get;
 use bread_app::{Command, Input};
 use bread_ui::{Ctx, Feedback, Item, Key, ListScreen, Reader, Screen, Surface, View};
-use kit::page::{self, Page};
+use kit::{keys::{self, Shortcut}, page::{self, Page}};
 use get::Shop;
 use std::{path::{Path, PathBuf}, rc::Rc, time::Duration};
 use studio_words::{Entry, Words};
@@ -138,7 +138,8 @@ fn ask(d: &mut Dict, ui: &mut Ui) {
 
 /// The keys every list has.
 fn common(l: ListScreen<Dict>) -> ListScreen<Dict> {
-    l.action_on(Key::enter('w'), "Look up, Enter+W", ask).hotkey(Key::from_code(CTRL | 32), ask)
+    // Ctrl+D has always looked a word up.
+    l.shortcut(Key::enter('w'), "Look up, Enter+W", ask).hotkey(Key::from_code(CTRL | 32), ask)
 }
 
 /// Shows a word, or words spelled like it.
@@ -247,9 +248,9 @@ impl WordPage {
         let f = Filled::new(d, w, d.most);
         (!f.heads.is_empty()).then(|| WordPage { word: f.word, page: Page::new(f.lines), heads: f.heads, lists: f.lists, left: f.left, id: d.pages, seen: d.jump.1 })
     }
-    fn next_source(&mut self, r: &mut Reader) {
+    fn next_source(&mut self) {
         let k = self.heads.iter().copied().find(|h| *h > self.page.line).unwrap_or(0);
-        self.page.go(r, k, false);
+        self.page.jump(k);
     }
     fn menu(&self, d: &Dict, ui: &mut Ui) {
         let (a, b) = (self.word.clone(), self.word.clone());
@@ -259,7 +260,7 @@ impl WordPage {
         }
         if self.left > 0 { v.push("All meanings, a".into()) }
         let (id, more) = (self.id, self.heads.len() > 1);
-        let v = v.iter().map(|t| if t == "Save, s" && bread_ui::qwerty() { "Save, s or Ctrl+S".into() } else { bread_ui::named_item(t) }).collect();
+        let v = v.iter().map(|t| if t == "Save, s" && keys::qwerty() { "Save, s or Ctrl+S".into() } else { keys::named_item(t) }).collect();
         ui.choose(v, 0, move |d: &mut Dict, ui, k| match k {
             Some(0) => ask(d, ui),
             Some(1) => d.toggle(ui, &b),
@@ -285,7 +286,7 @@ impl Screen<Dict> for WordPage {
         }
         if d.jump.0 == self.id && d.jump.1 != self.seen {
             self.seen = d.jump.1;
-            self.next_source(r);
+            self.next_source();
         }
         self.page.draw(r)
     }
@@ -308,10 +309,10 @@ impl Screen<Dict> for WordPage {
             }
             Input::Command(Command::Select) => Some('m'),
             // Ctrl+S saves the word, and Ctrl+D has always looked one up.
-            Input::Raw { value, .. } if bread_ui::ctrl_letter(value).is_some() => bread_ui::ctrl_letter(value).map(|c| if c == 'd' { 'w' } else { c }).filter(|c| "wsnm".contains(*c)),
+            Input::Raw { value, .. } if keys::ctrl_letter(value).is_some() => keys::ctrl_letter(value).map(|c| if c == 'd' { 'w' } else { c }).filter(|c| "wsnm".contains(*c)),
             Input::Text(c) => letter(c),
             Input::Raw { value, .. } => {
-                let k = Key::pressed(value);
+                let k = keys::pressed(value);
                 "wsn".chars().find(|c| k == Key::enter(*c)).or_else(|| [Key::space('h'), Key::space('m'), Key::enter('m')].contains(&k).then_some('m'))
                     .or(match value { v if v == CTRL | 32 => Some('w'), v if v == CTRL | 31 => Some('s'), _ => None })
             }
@@ -320,7 +321,7 @@ impl Screen<Dict> for WordPage {
         match key {
             Some('w') => ask(d, ui),
             Some('s') => d.toggle(ui, &self.word),
-            Some('n') => self.next_source(r),
+            Some('n') => self.next_source(),
             Some('a') => if self.left > 0 { d.full = Some((self.id, Rc::new(Filled::new(d, &self.word, 0)))) } else { ui.toast("That's all of them") },
             Some(_) => self.menu(d, ui),
             None => {}
@@ -378,7 +379,7 @@ fn kept(ui: &mut Ui, saved: bool) {
                 d.keep(ui);
             };
             Item::new(format!("k{w}"), w.clone()).open(move |d, ui| open_word(d, ui, &x))
-                .action_on(Key::backspace('d'), "Remove, Backspace+D", drop.clone()).hotkey(Key::from_code(111), drop)
+                .shortcut(Key::backspace('d'), "Remove, Backspace+D", drop)
         }).collect()
     })));
 }
@@ -438,8 +439,8 @@ fn sources(_: &mut Dict, ui: &mut Ui) {
                 }
             };
             let remove = move |_: &mut Dict, ui: &mut Ui| ui.confirm(format!("Remove {}?", s.name()), move |d: &mut Dict, ui, yes| if yes { fetch(d, ui, s, false) });
-            row.action_on(Key::enter('u'), "Move up, Enter+U", shift(-1)).action_on(Key::enter('d'), "Move down, Enter+D", shift(1))
-                .action_on(Key::backspace('d'), "Remove, Backspace+D", remove).hotkey(Key::from_code(111), remove)
+            row.shortcut(Key::enter('u'), "Move up, Enter+U", shift(-1)).shortcut(Key::enter('d'), "Move down, Enter+D", shift(1))
+                .shortcut(Key::backspace('d'), "Remove, Backspace+D", remove)
         }).collect()
     })));
 }
@@ -471,7 +472,7 @@ fn settings(_: &mut Dict, ui: &mut Ui) {
         if !d.recent.is_empty() {
             v.push(Item::new("clear", "Clear recent words").open(|_: &mut Dict, ui| ui.confirm("Clear recent words?", |d: &mut Dict, ui, yes| if yes { d.recent.clear(); d.keep(ui) })));
         }
-        v.push(Item::new("help", "Help").open(|_, ui| ui.document(bread_ui::named(HELP))));
+        v.push(Item::new("help", "Help").open(|_, ui| ui.document(keys::named(HELP))));
         v
     })));
 }

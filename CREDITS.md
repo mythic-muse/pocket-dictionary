@@ -5,4 +5,4 @@
 - WordNet: Princeton University. Text in [data/WordNet-LICENSE.txt](data/WordNet-LICENSE.txt)
 - Irregular word forms: wink-lexicon, MIT License. Text in [data/wink-LICENSE.txt](data/wink-LICENSE.txt)
 - Webster's 1913: public domain, from https://w1913.com, CC0. Text in [data/Webster-LICENSE.txt](data/Webster-LICENSE.txt)
-- bread-ui: Braille Unlocker contributors, MIT License, in [vendor/bread-ui](vendor/bread-ui)
+- bread-app and bread-ui: LibreBraille, MIT License, from https://git.librebraille.org/LibreBraille

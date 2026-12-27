@@ -27,15 +27,6 @@ pub struct Fake {
     pub cells: String,
     pub cursor: Option<usize>,
     pub space: bool,
-    /// The document editor: its text, selection, whether it's changed, and the keys taken from it.
-    pub doc: Vec<char>,
-    pub doc_sel: std::ops::Range<usize>,
-    pub doc_changed: bool,
-    pub doc_keys: Vec<u32>,
-    /// How many of the next calls find it busy.
-    pub busy: std::cell::Cell<u32>,
-    /// The file the file manager opens the app with next.
-    pub content: std::cell::RefCell<Option<String>>,
     /// Whether another app is in front.
     pub away: bool,
 }
@@ -112,24 +103,8 @@ impl Fake {
     }
 }
 impl Fake {
-    fn free(&self) -> Result<()> {
-        if self.busy.get() > 0 {
-            self.busy.set(self.busy.get() - 1);
-            return Err(bread_app::Error("document busy".into()));
-        }
-        Ok(())
-    }
 }
 impl Native for Fake {
-    fn doc(&mut self, s: ScreenId, _: DocFlags) -> Result<()> { (self.doc, self.doc_sel, self.doc_changed) = (vec![], 0..0, false); self.busy.set(1); self.open(s, "doc") }
-    fn doc_text(&self, _: ScreenId) -> Result<String> { self.free()?; Ok(self.doc.iter().collect()) }
-    fn doc_state(&self, _: ScreenId) -> Result<DocState> { self.free()?; Ok(DocState { length: self.doc.len(), cursor: self.doc_sel.end, selection: self.doc_sel.clone(), display: 0..0, changed: self.doc_changed, read_only: false, crlf: false }) }
-    fn doc_set_text(&mut self, _: ScreenId, t: &str, c: usize) -> Result<()> { self.free()?; self.doc = t.chars().collect(); assert!(c <= self.doc.len()); self.doc_sel = c..c; self.doc_changed = false; Ok(()) }
-    fn doc_set_cursor(&mut self, _: ScreenId, c: usize) -> Result<()> { self.free()?; assert!(c <= self.doc.len()); self.doc_sel = c..c; Ok(()) }
-    fn doc_select(&mut self, _: ScreenId, r: std::ops::Range<usize>) -> Result<()> { self.free()?; assert!(r.start <= r.end && r.end <= self.doc.len()); self.doc_sel = r; Ok(()) }
-    fn doc_replace(&mut self, _: ScreenId, t: &str) -> Result<()> { self.free()?; let r = self.doc_sel.clone(); if r.is_empty() { return Ok(()) } /* as 2.6 does */ let n = r.start; self.doc.splice(r, t.chars()); self.doc_sel = n..n; self.doc_changed = true; Ok(()) }
-    fn doc_set_changed(&mut self, _: ScreenId, c: bool) -> Result<()> { self.free()?; self.doc_changed = c; Ok(()) }
-    fn doc_command(&mut self, _: ScreenId, _: DocCommand) -> Result<()> { self.free() }
     fn width(&self) -> usize { 20 }
     fn rows(&mut self, s: ScreenId, r: &[Row]) -> Result<()> {
         self.rows.insert(s.0, r.iter().map(|r| (r.id, label(&r.label))).collect());
@@ -200,11 +175,10 @@ impl Native for Fake {
     fn system(&mut self, _: SystemKind, _: &Notice) -> Result<u32> { unreachable!() }
     fn system_close(&mut self, _: u32) -> Result<()> { unreachable!() }
     fn backtranslate(&mut self, _: u8) -> String { String::new() }
-    fn keys(&mut self, _: ScreenId, k: &[u32], _: bool) -> Result<()> { if self.stack.last().is_some_and(|x| x.1 == "doc") { self.doc_keys = k.to_vec() } Ok(()) }
+    fn keys(&mut self, _: ScreenId, k: &[u32], _: bool) -> Result<()> { let _ = k; Ok(()) }
     fn toast(&mut self, n: &Notice) -> Result<()> { self.said.push(n.text.clone()); Ok(()) }
     fn focus(&mut self, _: i32) -> Result<bool> { Ok(true) }
     fn foreground(&self) -> bool { !self.away }
-    fn opened_with(&self) -> Option<String> { self.content.take() }
     fn home(&mut self) -> Result<()> { self.home += 1; Ok(()) }
     fn translate(&mut self, id: &str) -> String { id.into() }
     fn surface(&mut self, _: u64, _: SurfaceFlags) -> Result<()> { unreachable!() }
@@ -294,7 +268,6 @@ impl<A: 'static> Rig<A> {
             let k = n.get();
             still = if self.f.cells == was { still + 1 } else { 0 };
             pans += 1;
-            if std::env::var("SHOW").is_ok() && k.0 > 1 { println!("{pans} {k:?} {:?}", self.f.cells) }
             all += k.0 as usize;
             most = most.max(k.1 as usize);
         }
@@ -302,75 +275,6 @@ impl<A: 'static> Rig<A> {
         (pans, all, most)
     }
     pub fn said(&self) -> &str { self.f.said.last().map_or("", |s| s) }
-    /// Types in the document editor, one key at a time.
-    pub fn write(&mut self, t: &str) {
-        for c in t.chars() {
-            assert_eq!(self.kind(), "doc");
-            let r = self.f.doc_sel.clone();
-            let n = r.start + 1;
-            self.f.doc.splice(r, [c]);
-            self.moved(n, true);
-        }
-    }
-    /// The same, too fast for the app to see each key. ^ is Backspace.
-    pub fn burst(&mut self, t: &str) {
-        for c in t.chars() {
-            let r = self.f.doc_sel.clone();
-            let r = if c == '^' && r.is_empty() { r.start.saturating_sub(1)..r.start } else { r };
-            let n = r.start + (c != '^') as usize;
-            self.f.doc.splice(r, (c != '^').then_some(c));
-            self.f.doc_sel = n..n;
-        }
-        let n = self.f.doc_sel.start;
-        self.moved(n, true);
-    }
-    pub fn rub(&mut self) {
-        let r = self.f.doc_sel.clone();
-        let r = if r.is_empty() { r.start.saturating_sub(1)..r.start } else { r };
-        self.f.doc.drain(r.clone());
-        self.moved(r.start, true);
-    }
-    pub fn moved(&mut self, to: usize, changed: bool) {
-        self.f.doc_sel = to..to;
-        self.f.doc_changed |= changed;
-        let screen = ScreenId(self.f.top());
-        self.ev(Event::Cursor { screen, position: to });
-        for _ in 0..3 { self.quick(); }
-    }
-    /// Only what's waiting on a busy editor, not timers like saving.
-    fn quick(&mut self) {
-        let (now, later): (Vec<_>, Vec<_>) = self.ui.take_timers().into_iter().partition(|t| t.0 < Duration::from_millis(50));
-        self.late.extend(later);
-        for (_, t) in now { self.ui.timer(&mut self.f, &mut self.s, t).unwrap(); }
-    }
-    /// Every timer that's set, long ones too.
-    pub fn later(&mut self) {
-        self.quick();
-        for (_, t) in std::mem::take(&mut self.late) { self.ui.timer(&mut self.f, &mut self.s, t).unwrap(); }
-    }
-    /// The document with | at the cursor, or around the selection.
-    pub fn doc(&self) -> String {
-        let mut c = self.f.doc.clone();
-        let r = self.f.doc_sel.clone();
-        c.insert(r.end, '|');
-        if !r.is_empty() { c.insert(r.start, '|') }
-        c.into_iter().collect()
-    }
-    /// A key the app takes from the document editor.
-    pub fn chord(&mut self, k: bread_ui::Key) {
-        assert!(self.f.doc_keys.contains(&k.code()), "the display keeps {k}");
-        let screen = ScreenId(self.f.top());
-        self.ev(Event::Key { screen, id: 0, code: k.code() });
-        for _ in 0..3 { self.quick(); }
-    }
-    /// The menu key in the document editor, then an entry.
-    pub fn doc_menu(&mut self, name: &str) {
-        let screen = ScreenId(self.f.top());
-        self.ev(Event::Menu { screen, id: 0, index: Some(0) });
-        let i = self.f.options.iter().position(|o| o.starts_with(name)).unwrap_or_else(|| panic!("no {name} in {:?}", self.f.options));
-        self.answer(i as i32);
-        for _ in 0..3 { self.quick(); }
-    }
     /// Lets things go on in the background until they're done.
     pub fn until(&mut self, done: impl Fn(&A) -> bool) {
         for _ in 0..2000 {
@@ -381,32 +285,10 @@ impl<A: 'static> Rig<A> {
         }
         panic!("never done: {}", self.said());
     }
-    /// Lets work on other threads finish.
-    pub fn work(&mut self) {
-        for _ in 0..2000 {
-            if self.kind() != "wait" { return }
-            std::thread::sleep(Duration::from_millis(5));
-            self.ui.receive(&mut self.f, &mut self.s).unwrap();
-            self.settle_soon();
-        }
-        panic!("still working: {}", self.said());
-    }
     /// Timers of a second or less.
     pub fn settle_soon(&mut self) {
         let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.late).into_iter().chain(self.ui.take_timers()).partition(|t| t.0 < Duration::from_secs(1));
         self.late = later;
         for (_, t) in now { self.ui.timer(&mut self.f, &mut self.s, t).unwrap(); }
     }
-    /// Another app comes to the front, or this one does again.
-    pub fn away(&mut self, away: bool) {
-        self.f.away = away;
-        self.key(Input::State);
-    }
-    /// The file manager opens a file with the app.
-    pub fn open_with(&mut self, p: &std::path::Path) {
-        self.away(true);
-        *self.f.content.borrow_mut() = Some(p.to_string_lossy().into());
-        self.away(false);
-    }
-    pub fn settle(&mut self) { for _ in 0..3 { self.quick(); } }
 }

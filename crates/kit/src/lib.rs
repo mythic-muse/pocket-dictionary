@@ -1,5 +1,6 @@
 //! What a small app needs: starting up, saving safely, text to read, and stopping when the
 //! display's own software restarts.
+pub mod keys;
 pub mod page;
 use bread_app::{App, Error, Options};
 use bread_ui::Screen;
@@ -30,49 +31,11 @@ pub fn main<A: 'static, S: Screen<A> + 'static>(name: &str, service: &str, test:
     let options = Options::from_env().unwrap_or_else(|| Options::new(name, &format!("com.humanware.app.{service}")));
     let app = App::open(&Options { widgets: true, ..options })?;
     // The Mantis Q40, and HumanWare's own with a keyboard.
-    bread_ui::set_qwerty(app.device().is_ok_and(|d| matches!(d.model, 2 | 4)));
+    keys::set_qwerty(app.device().is_ok_and(|d| matches!(d.model, 2 | 4)));
     let (state, screen) = open().map_err(Error)?;
-    let r = bread_ui::run(app, state, screen);
-    write_waiting();
-    r
+    bread_ui::run(app, state, screen)
 }
 
-/// For screens where letters are commands: Ctrl with a letter is that letter, on a QWERTY keyboard.
-/// Undo is Ctrl+Z, so that's u, and Ctrl+S is [`SAVE`].
-pub fn letters(i: bread_app::Input) -> bread_app::Input {
-    let bread_app::Input::Raw { value, .. } = i else { return i };
-    match bread_ui::ctrl_letter(value) { Some('z') => bread_app::Input::Text('u'), Some('s') => bread_app::Input::Text(SAVE), Some(c) => bread_app::Input::Text(c), None => i }
-}
-pub const SAVE: char = '\u{13}';
-/// Said for Ctrl+S where everything's saved as it changes.
-pub const SAVED: &str = "Saved already";
-
-/// Lets everything else go first, for work on another thread that nobody's waiting for.
-pub fn step_aside() {
-    extern "C" { fn setpriority(which: i32, who: u32, prio: i32) -> i32; }
-    // Which 0 with 0 is only the thread that asks.
-    unsafe { setpriority(0, 0, 8); }
-}
-static LATER: std::sync::Mutex<Option<(std::path::PathBuf, Vec<u8>)>> = std::sync::Mutex::new(None);
-/// Writes a small file soon, off this thread, for things nobody would miss. Only the last one
-/// asked for counts.
-pub fn write_later(p: &Path, data: Vec<u8>) {
-    let was = LATER.lock().unwrap().replace((p.into(), data));
-    if was.is_none() {
-        std::thread::spawn(|| { step_aside(); std::thread::sleep(Duration::from_millis(300)); write_waiting() });
-    }
-}
-/// Writes that now, if it hasn't been.
-pub fn write_waiting() {
-    let mut l = LATER.lock().unwrap();
-    if let Some((p, d)) = l.take() { let _ = write_safely(&p, &d); }
-}
-/// Writes a file now, in place of one that was waiting to be.
-pub fn write_instead(p: &Path, data: &[u8]) -> io::Result<()> {
-    let mut l = LATER.lock().unwrap();
-    if l.as_ref().is_some_and(|l| l.0 == p) { *l = None }
-    write_safely(p, data)
-}
 /// Writes the whole file beside the old one, then swaps them, so a dead battery can't leave half a file.
 pub fn write_safely(p: &Path, data: &[u8]) -> io::Result<()> {
     if let Some(d) = p.parent() {
@@ -118,12 +81,4 @@ pub fn stop_with(name: &str, every: Duration) {
             unsafe { _exit(0) }
         }
     });
-}
-
-/// Moves to a row, even one that's only just been added: the list has to show it before the
-/// cursor can go there.
-pub fn land<A: 'static>(ui: &mut bread_ui::Ctx<A>, key: impl Into<String>) {
-    let key = key.into();
-    ui.land(key.clone());
-    ui.after(Duration::from_millis(10), move |_, ui| ui.land(key));
 }

@@ -19,6 +19,7 @@ source = "git+https://git.librebraille.org/LibreBraille/bread-sys.git#11f06a952b
 [[package]]
 name = "bread-ui"
 version = "0.1.0"
+source = "git+https://git.librebraille.org/LibreBraille/bread-ui.git?rev=63b37c84914b0262e464a4e550d2087993fc84ac#63b37c84914b0262e464a4e550d2087993fc84ac"
 dependencies = [
  "bread-app",
 ]
@@ -52,7 +53,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "pocket-dictionary"
-version = "0.3.5"
+version = "0.3.6"
 dependencies = [
  "bread-app",
  "bread-ui",

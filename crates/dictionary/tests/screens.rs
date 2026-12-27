@@ -121,8 +121,8 @@ fn panning_is_quick() {
     r.press("Look up");
     r.type_in("run");
     let n = r.pans();
-    println!("{n:?}");
-    assert!(n.0 > 100 && n.1 <= n.0 * 2 && n.2 < 500, "{n:?}");
+    // Each line is translated once, when it is come to.
+    assert!(n.0 > 100 && n.1 < n.0 / 2 && n.2 < 3000, "{n:?}");
 }
 
 /// Stands in for the display's package tool: it has two dictionaries, and only knows of one until

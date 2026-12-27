@@ -1,7 +1,7 @@
 # Build with `breadpkg build` here. Needs cargo-bread (see README.md).
 package:
   name: pocket-dictionary
-  version: "0.3.5-1"
+  version: "0.3.6-1"
   arch: armv7-3.2
   abi: firmware
   description: "A dictionary and thesaurus. Install any or all of 3 dictionaries, then type in a word or press one to look it up. Needs Wi-Fi to download them, then works without it."

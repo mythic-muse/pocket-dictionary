@@ -4,9 +4,8 @@
 
 - `crates/dictionary`: the app
 - `crates/words`: looks words up in a file, reading only a little of it
-- `crates/kit`: starting up, saving, and text you can press words in
+- `crates/kit`: starting up, saving, shortcuts, and text you can press words in
 - `crates/rig`: a stand-in for the display, for tests
-- `vendor/bread-ui`: LibreBraille's bread-ui (MIT), with changes: Ctrl shortcuts on a QWERTY keyboard, Space shortcuts on a braille one, and timing
 - `tools`: builds the dictionaries from their sources
 - `packages`: the app's package, and one for each dictionary
 
