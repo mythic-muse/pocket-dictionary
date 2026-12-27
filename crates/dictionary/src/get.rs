@@ -5,20 +5,21 @@ use std::{fs::{self, File}, path::{Path, PathBuf}, process::{Command, Stdio}};
 
 /// Where things are. Tests have their own.
 #[derive(Clone)]
-pub struct Shop { pub opkg: PathBuf, pub drives: Vec<PathBuf>, pub part: PathBuf, pub log: PathBuf }
+pub struct Shop { pub opkg: PathBuf, pub drives: Vec<PathBuf>, pub part: PathBuf, pub said: PathBuf }
 impl Default for Shop {
     fn default() -> Shop {
-        Shop { opkg: "/opt/bin/opkg".into(), drives: vec!["/mnt/usb".into(), "/mnt/usb/new".into()], part: "/opt/tmp".into(), log: "/tmp/dictionary-get.txt".into() }
+        Shop { opkg: "/opt/bin/opkg".into(), drives: vec!["/mnt/usb".into(), "/mnt/usb/new".into()], part: "/opt/tmp".into(), said: "/tmp/dictionary-get.txt".into() }
     }
 }
 impl Shop {
     /// Runs it, and gives back what it said if it didn't work. What it says goes to a file, not to
     /// us, so it still finishes if the app is closed.
     fn run(&self, args: &[&Path]) -> Result<(), String> {
-        let f = File::create(&self.log).map_err(|e| e.to_string())?;
+        let f = File::create(&self.said).map_err(|e| e.to_string())?;
         let g = f.try_clone().map_err(|e| e.to_string())?;
         let ok = Command::new(&self.opkg).args(args).stdin(Stdio::null()).stdout(f).stderr(g).status().map_err(|e| e.to_string())?.success();
-        let said = fs::read_to_string(&self.log).unwrap_or_default();
+        let said = fs::read_to_string(&self.said).unwrap_or_default();
+        let _ = fs::remove_file(&self.said);
         if ok && !said.contains("Collected errors") { Ok(()) } else { Err(said) }
     }
     /// Its package on a drive, the newest if there are more.

@@ -149,7 +149,7 @@ fn choosing_dictionaries() {
     fs::write(d.join("opkg"), OPKG.replace("HERE", d.to_str().unwrap()).replace("SHELF", data().to_str().unwrap())).unwrap();
     fs::set_permissions(d.join("opkg"), fs::Permissions::from_mode(0o755)).unwrap();
     let mut t = Dict::open(&d.join("share"), &f);
-    t.shop = get::Shop { opkg: d.join("opkg"), drives: vec![d.join("usb")], part: d.clone(), log: d.join("log") };
+    t.shop = get::Shop { opkg: d.join("opkg"), drives: vec![d.join("usb")], part: d.clone(), said: d.join("log") };
     assert_eq!(self_test(&d.join("share")).unwrap(), "no dictionaries yet");
     let mut r = Rig::new(t, home());
     let asked = |d: &Path| fs::read_to_string(d.join("asked")).unwrap();
